@@ -3,57 +3,90 @@ import { useFrame } from '@react-three/fiber';
 import { Vector3 } from 'three';
 import Vehicle from '../components/Vehicle.jsx';
 import TrackEnvironment from '../components/TrackEnvironment.jsx';
-import { useInput } from '../utils/input.js';
+import { useInput } from '../hooks/useInput.js';
 
-function RaceScene({ activeCar, activeTrack, gameState, setHud, setGameState, managers, onRaceEnd }) {
+function RaceScene({ activeCar, activeTrack, gameState, setHud, setGameState }) {
   const sceneRef = useRef();
-  const [carPosition, setCarPosition] = useState([0, 1.2, 0]);
-  const [carRotation, setCarRotation] = useState([0, 0, 0]);
-  const [cameraMode] = useState('chase');
+  const vehicleRef = useRef();
   const [raceStartTime, setRaceStartTime] = useState(0);
   const input = useInput();
+  const position = useRef([0, 1.2, 0]);
+  const rotation = useRef([0, 0, 0]);
+  const jumpVelocity = useRef(0);
+  const currentSpeed = useRef(0);
 
   useEffect(() => {
     setRaceStartTime(performance.now());
     if (!gameState.raceActive) {
       setGameState((prev) => ({ ...prev, raceActive: true, results: null }));
     }
-    managers.gameManager.initRace({ playerCar: activeCar, track: activeTrack, difficulty: 'medium', onRaceEnd: results => {
-      setGameState((prev) => ({ ...prev, results, raceActive: false }));
-      if (typeof onRaceEnd === 'function') onRaceEnd(results);
-    }});
-  }, [activeCar, activeTrack, gameState.raceActive, managers.gameManager, onRaceEnd, setGameState]);
+  }, [activeCar, activeTrack, gameState.raceActive, setGameState]);
 
   useFrame((state, delta) => {
     if (!gameState.raceActive || gameState.paused) return;
 
-    const forward = input.forward ? 1 : input.backward ? -0.5 : 0;
     const turn = input.left ? 1 : input.right ? -1 : 0;
-    const speed = Math.max(0, 2 + activeCar.topSpeed * 0.03 + forward * 1.8);
-    const nextZ = carPosition[2] + speed * delta * 5;
-    const nextX = carPosition[0] + turn * speed * delta * 0.6;
-    const nextRotation = [0, -turn * 0.18, 0];
-    setCarPosition([nextX, carPosition[1], nextZ]);
-    setCarRotation(nextRotation);
+    const forward = input.forward ? 1 : 0;
+    const reverse = input.backward ? -1 : 0;
+    const boost = input.boost ? 2 : 1;
+    const movementSign = forward ? 1 : reverse ? -1 : 0;
 
-    const time = ((performance.now() - raceStartTime) / 1000).toFixed(1);
-    setHud({ speed: Math.round(speed * 12), gear: forward > 0 ? 3 : 1, nitro: 100, lap: 1, position: 1, raceTime: time });
+    const targetSpeed = movementSign
+      ? Math.abs(movementSign) * (activeCar.topSpeed * 0.18 + 14) * boost
+      : 0;
+    currentSpeed.current += (targetSpeed - currentSpeed.current) * Math.min(1, delta * 8);
+    const speed = currentSpeed.current;
+    const turnSpeed = 2.2;
 
-    const cameraPosition = new Vector3();
-    const targetPosition = new Vector3(nextX, carPosition[1] + 1.2, nextZ);
-    if (cameraMode === 'chase') {
-      cameraPosition.set(nextX, 4.2, nextZ + 8);
-    } else {
-      cameraPosition.set(nextX + 8, 6.1, nextZ + 12);
+    rotation.current[1] += turn * turnSpeed * delta * (movementSign ? 1 : 0.5);
+    const directionX = Math.sin(rotation.current[1]);
+    const directionZ = Math.cos(rotation.current[1]);
+
+    position.current[0] += directionX * speed * delta * movementSign;
+    position.current[2] += directionZ * speed * delta * movementSign;
+
+    if (input.jump && position.current[1] <= 1.21 && jumpVelocity.current === 0) {
+      jumpVelocity.current = 8;
     }
-    state.camera.position.lerp(cameraPosition, 0.08);
+
+    if (position.current[1] > 1.2 || jumpVelocity.current !== 0) {
+      position.current[1] += jumpVelocity.current * delta;
+      jumpVelocity.current -= 22 * delta;
+      if (position.current[1] <= 1.2) {
+        position.current[1] = 1.2;
+        jumpVelocity.current = 0;
+      }
+    }
+
+    if (vehicleRef.current) {
+      vehicleRef.current.position.set(position.current[0], position.current[1], position.current[2]);
+      vehicleRef.current.rotation.set(rotation.current[0], rotation.current[1], rotation.current[2]);
+    }
+
+    const elapsed = ((performance.now() - raceStartTime) / 1000).toFixed(1);
+    setHud({
+      speed: Math.round(speed * 16),
+      gear: reverse ? 0 : forward ? 5 : 1,
+      nitro: input.boost ? 100 : 100,
+      lap: 1,
+      position: 1,
+      raceTime: elapsed,
+    });
+
+    const cameraPosition = new Vector3(
+      position.current[0] - directionX * 8,
+      position.current[1] + 5.2,
+      position.current[2] - directionZ * 10
+    );
+    const targetPosition = new Vector3(position.current[0], position.current[1] + 1.5, position.current[2]);
+    state.camera.position.lerp(cameraPosition, 0.16);
     state.camera.lookAt(targetPosition);
   });
 
   return (
     <group ref={sceneRef}>
       <TrackEnvironment track={activeTrack} />
-      <Vehicle color={activeCar.color} position={carPosition} rotation={carRotation} />
+      <Vehicle ref={vehicleRef} color={activeCar.color} />
     </group>
   );
 }

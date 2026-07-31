@@ -53,7 +53,14 @@ function UI({ mode, setMode, activeCar, setActiveCar, activeTrack, setActiveTrac
             <span className="label">Nitro Charge</span>
             <div className="progress-bar"><div style={{ width: `${Math.max(0, Math.min(100, hud.nitro))}%` }} /></div>
           </div>
-          <div className="small-panel mini-map">Mini-map placeholder</div>
+          <div className="small-panel controls-panel">
+            <div className="label">Controls</div>
+            <div className="info-row"><span>Forward</span><span>W / ↑</span></div>
+            <div className="info-row"><span>Reverse</span><span>S / ↓</span></div>
+            <div className="info-row"><span>Turn</span><span>A / D / ← / →</span></div>
+            <div className="info-row"><span>Boost</span><span>Shift / X</span></div>
+            <div className="info-row"><span>Jump</span><span>Space</span></div>
+          </div>
         </div>
       </div>
     </div>
