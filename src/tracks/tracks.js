@@ -1,0 +1,32 @@
+export const tracks = [
+  {
+    id: 'city-streets',
+    name: 'City Streets',
+    theme: 'City Streets',
+    length: 3250,
+    weather: 'clear',
+    difficulty: 'medium',
+    description: 'Neon-lit avenues with tight bends and sweeping highways.',
+    color: '#7ba7ff',
+  },
+  {
+    id: 'desert-highway',
+    name: 'Desert Highway',
+    theme: 'Desert Highway',
+    length: 4200,
+    weather: 'sunny',
+    difficulty: 'hard',
+    description: 'Dusty canyons and boost pads under a scorching sun.',
+    color: '#ffb369',
+  },
+  {
+    id: 'snow-mountains',
+    name: 'Snow Mountains',
+    theme: 'Snow Mountains',
+    length: 3700,
+    weather: 'snow',
+    difficulty: 'hard',
+    description: 'Icy turns and snowy cliffs with frozen shortcuts.',
+    color: '#dce9ff',
+  },
+];
